@@ -1,28 +1,30 @@
+
+"""Flask application for IBM Watson and local AI emotion detection."""
+
 import os
-from flask import Flask, render_template, request, jsonify
+
+import requests
+from flask import Flask, jsonify, render_template, request
+
 from EmotionDetection import emotion_detector
 from local_emotion_detection import local_emotion_detector
-import requests
 
 app = Flask(__name__)
 
 
-# ==========================================
 # HOME PAGE
-# ==========================================
 
 @app.route("/", methods=["GET"])
 def home():
+    """Render the emotion detection home page."""
     return render_template("index.html")
 
 
-# ==========================================
 # IBM WATSON EMOTION DETECTION
-# Original IBM assignment endpoint
-# ==========================================
 
 @app.route("/emotionDetector", methods=["GET"])
 def detect_emotion():
+    """Analyze text using the IBM Watson emotion detection service."""
 
     text_to_analyze = request.args.get("textToAnalyze", "")
 
@@ -45,11 +47,13 @@ def detect_emotion():
         }), 200
 
     except requests.RequestException:
+        app.logger.exception("IBM Watson connection failed")
+
         return jsonify({
             "error": "IBM Watson service is currently unreachable."
         }), 503
 
-    except (ValueError, KeyError, IndexError):
+    except (ValueError, KeyError, IndexError, TypeError):
         app.logger.exception("IBM emotion detection failed")
 
         return jsonify({
@@ -57,13 +61,11 @@ def detect_emotion():
         }), 502
 
 
-# ==========================================
 # LOCAL AI EMOTION DETECTION
-# Hugging Face DistilRoBERTa model
-# ==========================================
 
 @app.route("/localEmotionDetector", methods=["GET"])
 def local_detect_emotion():
+    """Analyze text using the local Hugging Face emotion model."""
 
     text_to_analyze = request.args.get("textToAnalyze", "")
 
@@ -85,20 +87,22 @@ def local_detect_emotion():
             "error": str(error)
         }), 400
 
-    except Exception:
+    except (RuntimeError, OSError):
         app.logger.exception("Local emotion prediction failed")
 
         return jsonify({
-            "error": "Local AI model failed. Check the model installation and network connection."
+            "error": (
+                "Local AI model failed. Check the model "
+                "installation and network connection."
+            )
         }), 500
 
 
-# ==========================================
 # HEALTH CHECK
-# ==========================================
 
 @app.route("/health", methods=["GET"])
 def health():
+    """Return the application health status and available endpoints."""
 
     return jsonify({
         "status": "ok",
@@ -108,11 +112,12 @@ def health():
     }), 200
 
 
-# ==========================================
 # APPLICATION ENTRY POINT
-# ==========================================
+
 if __name__ == "__main__":
-    debug_mode = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    debug_mode = (
+        os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    )
 
     app.run(
         host="127.0.0.1",

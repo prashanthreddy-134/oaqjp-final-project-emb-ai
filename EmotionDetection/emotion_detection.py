@@ -24,6 +24,7 @@ def emotion_detector(text_to_analyze):
         "dominant_emotion": None
     }
 
+    # Validate input
     if not isinstance(text_to_analyze, str) or not text_to_analyze.strip():
         return empty_result
 
@@ -33,37 +34,49 @@ def emotion_detector(text_to_analyze):
         }
     }
 
-    response = requests.post(
-        url=URL,
-        headers=HEADERS,
-        json=payload,
-        timeout=30
-    )
+    try:
+        response = requests.post(
+            url=URL,
+            headers=HEADERS,
+            json=payload,
+            timeout=30
+        )
 
-    if response.status_code == 400:
+        # Handle invalid input
+        if response.status_code == 400:
+            return empty_result
+
+        response.raise_for_status()
+
+        data = response.json()
+        predictions = data.get("emotionPredictions", [])
+
+        if not predictions:
+            return empty_result
+
+        emotions = predictions[0].get("emotion", {})
+
+        scores = {
+            "anger": emotions.get("anger"),
+            "disgust": emotions.get("disgust"),
+            "fear": emotions.get("fear"),
+            "joy": emotions.get("joy"),
+            "sadness": emotions.get("sadness")
+        }
+
+        # Validate returned emotion scores
+        if any(value is None for value in scores.values()):
+            return empty_result
+
+        scores["dominant_emotion"] = max(
+            scores,
+            key=scores.get
+        )
+
+        return scores
+
+    except requests.exceptions.RequestException:
         return empty_result
 
-    response.raise_for_status()
-
-    data = response.json()
-    predictions = data.get("emotionPredictions", [])
-
-    if not predictions:
-        raise ValueError("No emotion predictions returned by IBM Watson.")
-
-    emotions = predictions[0].get("emotion", {})
-
-    scores = {
-        "anger": emotions["anger"],
-        "disgust": emotions["disgust"],
-        "fear": emotions["fear"],
-        "joy": emotions["joy"],
-        "sadness": emotions["sadness"]
-    }
-
-    scores["dominant_emotion"] = max(
-        scores,
-        key=scores.get
-    )
-
-    return scores
+    except (ValueError, KeyError, TypeError):
+        return empty_result
