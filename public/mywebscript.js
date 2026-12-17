@@ -1,5 +1,4 @@
-
-const emotionNames = [
+﻿const emotionNames = [
     "joy",
     "sadness",
     "anger",
@@ -19,8 +18,34 @@ const emotionColors = {
     neutral: "#64748b"
 };
 
-async function RunSentimentAnalysis() {
+// Load the model only once per browser session.
+let classifierPromise = null;
 
+async function getEmotionClassifier() {
+    if (!classifierPromise) {
+        classifierPromise = (async () => {
+            const { pipeline, env } = await import(
+                "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2"
+            );
+
+            env.allowLocalModels = false;
+            env.useBrowserCache = true;
+
+            return await pipeline(
+                "text-classification",
+                "nicky48/emotion-english-distilroberta-base-ONNX",
+                { dtype: "q8" }
+            );
+        })().catch(error => {
+            classifierPromise = null;
+            throw error;
+        });
+    }
+
+    return classifierPromise;
+}
+
+async function RunSentimentAnalysis() {
     const input = document.getElementById("textToAnalyze");
     const button = document.getElementById("analyzeButton");
     const loading = document.getElementById("loading");
@@ -38,52 +63,73 @@ async function RunSentimentAnalysis() {
         return;
     }
 
+    if (text.length > 5000) {
+        error.textContent = "Text must not exceed 5000 characters.";
+        error.style.display = "block";
+        return;
+    }
+
     button.disabled = true;
+    loading.textContent = "Loading AI model... This may take a few minutes on first use.";
     loading.style.display = "block";
 
     try {
+        const classifier = await getEmotionClassifier();
 
-        const params = new URLSearchParams({
-            textToAnalyze: text
-        });
+        loading.textContent = "Analyzing emotions...";
 
-        const response = await fetch("/api/emotion", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text })
-        });
+        const output = await classifier(text, { top_k: null });
 
-        const data = await response.json();
+        const predictions = Array.isArray(output?.[0])
+            ? output[0]
+            : output;
 
-        if (!response.ok) {
-            throw new Error(data.error || "Emotion detection failed.");
+        if (!Array.isArray(predictions) || predictions.length === 0) {
+            throw new Error("The AI model returned an invalid response.");
         }
 
-        const result = data.result;
+        const emotions = Object.fromEntries(
+            emotionNames.map(name => [name, 0])
+        );
 
-        if (!result || !result.emotions) {
-            throw new Error("Invalid emotion detection response.");
+        for (const item of predictions) {
+            const label = String(item.label || "").toLowerCase();
+            const score = Number(item.score);
+
+            if (
+                Object.hasOwn(emotions, label) &&
+                Number.isFinite(score)
+            ) {
+                emotions[label] = score;
+            }
         }
 
-        displayResults(result);
+        const dominant_emotion = Object.entries(emotions)
+            .sort((a, b) => b[1] - a[1])[0][0];
+
+        displayResults({
+            dominant_emotion,
+            emotions
+        });
 
         resultCard.style.display = "block";
 
     } catch (err) {
+        console.error("Emotion detection error:", err);
 
-        error.textContent = err.message;
+        error.textContent =
+            "Unable to analyze text. Check your internet connection and try again. " +
+            (err.message || "");
+
         error.style.display = "block";
 
     } finally {
-
         button.disabled = false;
         loading.style.display = "none";
-
     }
 }
 
 function displayResults(result) {
-
     const dominant = document.getElementById("dominantEmotion");
     const emotionList = document.getElementById("emotionList");
 
@@ -92,7 +138,6 @@ function displayResults(result) {
     emotionList.replaceChildren();
 
     emotionNames.forEach(name => {
-
         const score = Number(result.emotions[name]);
 
         if (!Number.isFinite(score)) {
@@ -123,38 +168,25 @@ function displayResults(result) {
         fill.style.width = percentage + "%";
 
         bar.appendChild(fill);
-
         item.append(info, bar);
-
         emotionList.appendChild(item);
-
     });
 }
 
 function clearResults() {
-
     document.getElementById("textToAnalyze").value = "";
-
     document.getElementById("charCount").textContent = "0 / 5000";
-
     document.getElementById("resultCard").style.display = "none";
-
     document.getElementById("error").style.display = "none";
-
     document.getElementById("loading").style.display = "none";
-
     document.getElementById("textToAnalyze").focus();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-
     const input = document.getElementById("textToAnalyze");
 
     input.addEventListener("input", () => {
-
         document.getElementById("charCount").textContent =
             `${input.value.length} / 5000`;
-
     });
-
 });
