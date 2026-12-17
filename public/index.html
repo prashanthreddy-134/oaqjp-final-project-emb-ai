@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EmotionAI | NLP Emotion Detection</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            background: #f4f6fb;
+            color: #172033;
+        }
+
+        .navbar {
+            padding: 20px 7%;
+            background: white;
+            border-bottom: 1px solid #e8ebf2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-size: 21px;
+            font-weight: 800;
+            color: #4f46e5;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #15803d;
+            background: #dcfce7;
+            padding: 8px 13px;
+            border-radius: 30px;
+            font-weight: 600;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 55px auto;
+            padding: 0 20px;
+        }
+
+        .heading {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .heading h1 {
+            font-size: clamp(28px, 5vw, 40px);
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .heading h1 span {
+            color: #4f46e5;
+        }
+
+        .heading p {
+            color: #64748b;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e8ebf2;
+            border-radius: 18px;
+            padding: 32px;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.06);
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 145px;
+            resize: vertical;
+            border: 1px solid #dce1eb;
+            border-radius: 12px;
+            padding: 16px;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 1.7;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        textarea:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+        }
+
+        .input-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            border-radius: 10px;
+            padding: 13px 20px;
+            transition: 0.2s;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .analyze-btn {
+            flex: 1;
+            color: white;
+            background: #4f46e5;
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            background: #4338ca;
+            transform: translateY(-1px);
+        }
+
+        .clear-btn {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .result-card {
+            display: none;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .ai-badge {
+            background: #eef2ff;
+            color: #4338ca;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 7px 11px;
+            border-radius: 20px;
+        }
+
+        .dominant {
+            background: linear-gradient(120deg, #eef2ff, #f5f3ff);
+            border: 1px solid #e0e7ff;
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 27px;
+        }
+
+        .dominant-label {
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .dominant-emotion {
+            font-size: 30px;
+            font-weight: 800;
+            color: #4f46e5;
+            margin-top: 8px;
+        }
+
+        .emotion-list {
+            display: grid;
+            gap: 19px;
+        }
+
+        .emotion-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 9px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .bar {
+            height: 9px;
+            border-radius: 20px;
+            background: #edf0f5;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0;
+            background: #6366f1;
+            border-radius: 20px;
+            transition: width 0.7s ease;
+        }
+
+        .error {
+            display: none;
+            padding: 14px;
+            border-radius: 10px;
+            background: #fef2f2;
+            color: #b91c1c;
+            font-size: 13px;
+            margin-top: 18px;
+        }
+
+        .loading {
+            display: none;
+            color: #4f46e5;
+            font-size: 13px;
+            margin-top: 18px;
+        }
+
+        footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 12px;
+            padding: 25px;
+        }
+
+        @media(max-width: 600px) {
+            .navbar {
+                padding: 17px 20px;
+            }
+
+            .container {
+                margin: 30px auto;
+            }
+
+            .card {
+                padding: 21px;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="brand">EmotionAI</div>
+        <div class="status">● AI System Ready</div>
+    </nav>
+
+    <main class="container">
+
+        <header class="heading">
+            <h1>Understand Human <span>Emotions</span></h1>
+            <p>
+                Analyze text using Natural Language Processing
+                and artificial intelligence.
+            </p>
+        </header>
+
+        <section class="card">
+
+            <div class="section-title">Enter Your Text</div>
+
+            <textarea
+                id="textToAnalyze"
+                placeholder="Example: I am extremely happy because I achieved my dream..."
+                maxlength="5000"
+            ></textarea>
+
+            <div class="input-footer">
+                <span>Enter a sentence or paragraph</span>
+                <span id="charCount">0 / 5000</span>
+            </div>
+
+            <div class="actions">
+
+                <button
+                    id="analyzeButton"
+                    class="analyze-btn"
+                    type="button"
+                    onclick="RunSentimentAnalysis()"
+                >
+                    Analyze Emotions →
+                </button>
+
+                <button
+                    class="clear-btn"
+                    type="button"
+                    onclick="clearResults()"
+                >
+                    Clear
+                </button>
+
+            </div>
+
+            <div id="loading" class="loading" role="status">
+                Analyzing your text with AI. Please wait...
+            </div>
+
+            <div id="error" class="error" role="alert"></div>
+
+        </section>
+
+        <section id="resultCard" class="card result-card">
+
+            <div class="result-header">
+                <div class="section-title">Emotion Analysis Results</div>
+                <span class="ai-badge">AI POWERED ANALYSIS</span>
+            </div>
+
+            <div class="dominant">
+
+                <div class="dominant-label">
+                    DETECTED DOMINANT EMOTION
+                </div>
+
+                <div id="dominantEmotion" class="dominant-emotion">
+                    JOY
+                </div>
+
+            </div>
+
+            <div class="section-title">Emotion Probability Distribution</div>
+
+            <div id="emotionList" class="emotion-list"></div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        NLP Emotion Detection | Powered by Python, Flask and Hugging Face
+    </footer>
+
+    <script src="/mywebscript.js" defer></script>
+
+</body>
+</html>
