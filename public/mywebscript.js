@@ -189,4 +189,9 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("charCount").textContent =
             `${input.value.length} / 5000`;
     });
+
+    // Start loading the AI model immediately.
+    getEmotionClassifier().catch(error => {
+        console.error("AI model preload failed:", error);
+    });
 });
