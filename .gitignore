@@ -127,3 +127,16 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# AI model and environment caches
+.cache/
+.huggingface/
+models/
+
+# Environment-specific configuration
+.env.*
+!.env.example
+
+# IDE settings
+.vscode/
+.idea/
